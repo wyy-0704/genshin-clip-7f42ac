@@ -1,7 +1,7 @@
 name: Expire gameplay clip
 on:
   schedule:
-    - cron: '23,43 16 29 12 *'
+    - cron: '12,23,43 16 29 12 *'
   workflow_dispatch:
 permissions:
   contents: write

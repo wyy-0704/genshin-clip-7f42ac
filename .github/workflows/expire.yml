@@ -1,0 +1,32 @@
+name: Expire gameplay clip
+on:
+  schedule:
+    - cron: '23,43 16 29 12 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  expire:
+    if: github.repository_id == '1515386837'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Withdraw the video 24 hours after publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/wyy-0704/genshin-clip-7f42ac"
+          release="$repo/releases/501139642"
+          data=$(gh api "$release")
+          if [[ $(jq -r '.draft' <<<"$data") == true ]]; then exit 0; fi
+          published=$(jq -er '.published_at' <<<"$data")
+          delay=$(( $(date -d "$published" +%s) + 86400 - $(date +%s) ))
+          if (( delay > 720 )); then exit 0; fi
+          if (( delay > 0 )); then sleep "$delay"; fi
+          if jq -e '.assets[] | select(.id == 959533668 and .name == "Genshin-Impact.mp4")' <<<"$data" >/dev/null; then
+            gh api -X DELETE "$repo/releases/assets/959533668"
+          fi
+          gh api "$release" --jq '.assets[].id' > "$RUNNER_TEMP/remaining"
+          ! grep -qx 959533668 "$RUNNER_TEMP/remaining" || exit 1
+          gh api -X PATCH "$release" -f body="This temporary video has expired." >/dev/null
